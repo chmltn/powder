@@ -1,0 +1,4 @@
+.sim/
+.simv/
+.DS_Store
+node_modules/
