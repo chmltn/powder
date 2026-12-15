@@ -13,7 +13,7 @@ export function initDebug(restartInto) {
   const z = q.get('zone');
   if (z && ZONES[z]) DEBUG.zone = z;
   if (q.has('diff')) DEBUG.prog = Math.max(0, Math.min(1, Number(q.get('diff')) || 0));
-  if (!q.has('debug') && !DEBUG.zone) return;
+  if ((!q.has('debug') && !DEBUG.zone) || q.has('autopilot')) return;
 
   const bar = document.createElement('div');
   Object.assign(bar.style, {

@@ -585,6 +585,22 @@ export class World {
   }
 
   // Returns the obstacle hit (or null); pushes an 'orb' event per orb collected.
+  // nearest jumpable obstacle (rock) straight ahead on the rider's line, as a distance in metres (autopilot)
+  rockAhead(s, range = 14) {
+    const pc = Math.floor(s.z / WORLD.chunkLen), fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    let best = Infinity;
+    for (let i = pc; i <= pc + 1; i++) {
+      const ch = this.chunks.get(i);
+      if (!ch) continue;
+      for (const o of ch.obstacles) {
+        if (o.type !== 'rock') continue;
+        const dx = o.x - s.x, dz = o.z - s.z, along = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+        if (along > 0 && along < range && side < o.r + TUNING.riderRadius + 0.4) best = Math.min(best, along);
+      }
+    }
+    return best;
+  }
+
   collide(s, ev) {
     const pc = Math.floor(s.z / WORLD.chunkLen), rr = TUNING.riderRadius, or2 = TUNING.orbRadius ** 2;
     let hit = null;

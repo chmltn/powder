@@ -5,6 +5,7 @@ import { ZoneCard } from './zonecard.js';
 import { CrashMarks } from './marks.js';
 import { GameAudio } from './audio.js';
 import { initDebug } from './debug.js';
+import { AUTOPILOT, autopilot } from './autopilot.js';
 import { Terrain, centerX, resetTerrainCache } from './terrain.js';
 import { zoneAt, ZONES } from './config.js';
 import { World } from './world.js';
@@ -223,6 +224,10 @@ function frame(now) {
       tuck: input.isDown('tuck'), brake: input.isDown('brake'), grab: input.isDown('grab'),
       jump: input.isDown('jump') && !game.jumpLock,
     };
+    if (AUTOPILOT) {
+      autopilot(player.s, controls, world);
+      if (game.state === 'crashed' && player.s.crashTime > 2.5) restart('riding');
+    }
     const n = Math.max(1, Math.ceil(dt / STEP)), h = dt / n;
     for (let i = 0; i < n; i++) {
       player.step(h, controls, ev);
@@ -280,5 +285,5 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-restart('title');
+restart(AUTOPILOT ? 'riding' : 'title');
 requestAnimationFrame(frame);
