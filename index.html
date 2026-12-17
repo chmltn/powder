@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c2550" />
+  <!-- Add to Home Screen: runs fullscreen, without the browser bars -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-180.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Powder" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Powder</title>
   <link rel="icon" type="image/png" href="assets/favicon-64.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -204,6 +212,94 @@
     .card .meta span { opacity: .72; }
     .card.off .meta b { opacity: .7; }
     .card .tier { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--tier); }
+
+    /* ---- touch (phones, landscape): see src/touch.js ---- */
+    .tap, #touch, #rotate { display: none; }
+    .touch .key, .touch kbd { display: none; }
+    .touch .tap { display: inline; }
+    /* sized from src/view.js: an iOS home-screen app can report a viewport smaller than the screen */
+    html.touch, .touch body, .touch #hud, .touch .overlay, .touch #touch, .touch #rotate, .touch #fadein, .touch .fx, .touch #fs-tip {
+      position: fixed; inset: 0 auto auto 0 !important; width: var(--vw) !important; height: var(--vh) !important; }
+    html.touch, .touch body { overscroll-behavior: none; touch-action: none;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    .touch { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); }
+    .touch .topbar { padding: 0 max(18px, var(--sr)) 0 max(18px, var(--sl)); }
+    .touch #hud-seed { display: none; }
+    .touch #mute-btn { bottom: max(16px, var(--sb)) !important; right: calc(max(18px, var(--sr)) + 172px) !important; padding: 8px 10px; font-size: 19px !important; opacity: .85 !important; }
+    .touch.riding #mute-btn { display: none; }
+    .touch .overlay { touch-action: pan-y; box-sizing: border-box; }
+    .touch .overlay, .touch #overlay-crash, .touch #overlay-log { padding-left: var(--sl); padding-right: var(--sr); }
+    .touch .log-btn { padding: 11px 18px; }
+    .touch .log-btn.corner { right: max(18px, var(--sr)); bottom: max(16px, var(--sb)); }
+    #home-hint { position: absolute; left: max(18px, var(--sl)); bottom: max(22px, var(--sb)); font-size: 12px; letter-spacing: .06em; opacity: .7; }
+    /* how to play fullscreen on an iPhone (src/touch.js fullscreenTip: Safari only) */
+    #home-hint, #rotate-hint, #fs-tip { display: none; }
+    .fs-hint #home-hint { display: block; opacity: .85; }
+    .fs-hint #rotate-hint { display: block; max-width: 290px; margin-top: 4px; font-size: 13px; letter-spacing: .04em; text-transform: none; line-height: 1.6; opacity: .8; }
+    #home-hint svg, #rotate-hint svg, #fs-steps svg { width: 1.45em; height: 1.45em; margin: 0 .1em 0 .3em; vertical-align: -.3em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #home-hint b, #rotate-hint b, #fs-steps b { font-weight: 700; color: #ffd890; }
+    .touch #fs-tip.show { display: flex; z-index: 40; align-items: center; justify-content: center; background: rgba(20, 22, 52, .72); backdrop-filter: blur(5px); }
+    .fs-card { max-width: min(460px, 86vw); padding: 22px 28px 20px; border-radius: 18px; background: #23264f; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); text-align: center; }
+    .fs-card h2 { margin: 0 0 14px; font-size: 21px; line-height: 1.2; color: #fff; }
+    #fs-steps { margin: 0 auto; padding-left: 1.3em; text-align: left; display: inline-block; font-size: 15px; line-height: 1.75; }
+    .fs-card .log-btn { display: block; margin: 16px auto 0; }
+    .touch #touch { display: block; touch-action: none; opacity: 0; transition: opacity .35s; }
+    .touch.riding #touch { opacity: 1; }
+    #touch > div { position: absolute; box-sizing: border-box; border-radius: 50%; pointer-events: none;
+      border: 2px solid rgba(255, 255, 255, .55); background: rgba(28, 37, 80, .16); opacity: .45; transition: opacity .15s, background .15s; }
+    #touch > div.on { opacity: .95; background: rgba(255, 216, 144, .22); border-color: #ffd890; }
+    #touch svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+    /* rests bottom-left, jumps to wherever the thumb lands */
+    #touch > #touch-stick { width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; left: calc(max(18px, var(--sl)) + 72px); top: calc(100% - max(20px, var(--sb)) - 66px); }
+    #touch-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(255, 255, 255, .8); }
+    #touch-tuck { width: 104px; height: 104px; right: calc(max(18px, var(--sr)) + 14px); bottom: max(26px, var(--sb)); }
+    #touch-jump { width: 84px; height: 84px; right: calc(max(18px, var(--sr)) + 132px); bottom: max(26px, var(--sb)); }
+    #touch-brake { width: 62px; height: 62px; right: calc(max(18px, var(--sr)) + 35px); bottom: calc(max(26px, var(--sb)) + 118px); }
+    #touch b { position: absolute; left: 0; right: 0; bottom: 19%; text-align: center; font: 700 10px "Barlow", sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+    @media (orientation: portrait) {
+      .touch #rotate { display: flex; position: fixed; inset: 0; z-index: 1001; flex-direction: column; align-items: center; justify-content: center;
+        gap: 26px; background: #1c2550; font-size: 15px; letter-spacing: .2em; text-transform: uppercase; text-align: center; }
+      #rotate i { width: 54px; height: 96px; border: 4px solid #ffd890; border-radius: 12px; animation: turnPhone 2.2s ease-in-out infinite; }
+    }
+    @keyframes turnPhone { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+    @media (display-mode: standalone), (display-mode: fullscreen) { .fs-hint #home-hint, .fs-hint #rotate-hint, .touch #fs-tip.show { display: none; } }
+
+    /* short screens: everything has to fit in about 340 px */
+    @media (max-height: 500px) {
+      .gauge-wrap { transform: scale(.58); }
+      .dist { font-size: 26px; }
+      .trick { font-size: 24px; top: 22%; }
+      .trick.show.tier-2 { font-size: 27px; } .trick.show.tier-3 { font-size: 31px; }
+      .trick span, .trick.show.tier-2 span, .trick.show.tier-3 span { font-size: 18px; }
+      .trick em { font-size: 12px; }
+      .charge { bottom: 26px; }
+      .avatar { width: 84px; }
+      h1 { font-size: 46px; }
+      h2 { font-size: 26px; margin-bottom: 2px; }
+      .sub { margin-bottom: 8px; font-size: 14px; }
+      .prompt { margin-top: 14px; font-size: 14px; }
+      .sect { margin-top: 10px; }
+      #overlay-crash { padding-top: 10px; padding-bottom: 10px; justify-content: flex-start; }
+      #overlay-crash > :first-child { margin-top: auto; } #overlay-crash > .prompt { margin-bottom: auto; }
+      #overlay-crash > * { flex: none; }
+      .run-grid { grid-template-columns: repeat(6, minmax(80px, auto)); gap: 6px 16px; margin-top: 6px; }
+      .run-grid .cell { letter-spacing: .1em; }
+      .run-grid .cell b { font-size: 18px; } .run-grid .cell.wide b { font-size: 14px; }
+      .nb { margin-top: 1px; padding: 0 6px; }
+      #crash-unlocked { gap: 8px; margin-top: 6px; max-width: 92vw; }
+      .unl { width: 104px; font-size: 10px; } .unl b { margin-top: 3px; font-size: 12px; }
+      .unl .badge { width: 40px; height: 45px; } .unl .badge span { font-size: 18px; }
+      #crash-almost { flex-direction: row; gap: 16px; margin-top: 6px; width: min(720px, 80vw); }
+      .almost { flex: 1; min-width: 0; gap: 8px; } .almost .badge { width: 28px; height: 32px; } .almost .meta { font-size: 11px; min-width: 0; }
+      .almost .meta small { display: none; }
+      .skip-hint { position: static; margin-top: 6px; }
+      #overlay-log { padding-top: 14px; padding-bottom: 24px; }
+      .log-panel { width: min(1060px, 100%); padding: 0 18px; box-sizing: border-box; }
+      .log-head { position: sticky; top: -14px; align-items: center; z-index: 2; background: #23264f; border-radius: 10px; padding: 4px 8px; } .log-head h2 { font-size: 22px; }
+      .log-top { grid-template-columns: 230px 1fr; gap: 18px; margin-top: 10px; }
+      #log-mountain { width: 230px; height: 270px; }
+      .life-grid { gap: 8px; } .life-grid .cell { padding: 7px 10px; } .life-grid .cell b { font-size: 16px; } .life-grid .cell.wide b { font-size: 13px; }
+    }
   </style>
   <script type="importmap">
     {
@@ -251,11 +347,28 @@
     <div id="hud-seed">seed</div>
   </div>
 
+  <div id="touch" aria-hidden="true">
+    <div id="touch-stick"><span id="touch-knob"></span></div>
+    <div id="touch-brake"><svg viewBox="0 0 100 100"><path d="M30 40h40" /></svg><b>slow</b></div>
+    <div id="touch-tuck"><svg viewBox="0 0 100 100"><path d="M34 22l16 14 16-14M34 40l16 14 16-14" /></svg><b>crouch</b></div>
+    <div id="touch-jump"><svg viewBox="0 0 100 100"><path d="M30 52 50 32l20 20M30 72l20-20 20 20" /></svg></div>
+  </div>
+  <div id="rotate"><i></i>turn your phone sideways<div id="rotate-hint"></div></div>
+
+  <div id="fs-tip" role="dialog" aria-labelledby="fs-tip-h">
+    <div class="fs-card">
+      <h2 id="fs-tip-h">Powder is best played fullscreen</h2>
+      <ol id="fs-steps"></ol>
+      <button class="log-btn" id="fs-tip-no">No thanks</button>
+    </div>
+  </div>
+
   <div class="overlay" id="overlay-title">
     <img class="avatar" src="assets/avatar.png" alt="" />
     <h1>POWDER</h1>
     <div class="sub">an endless descent into the dusk</div>
-    <div class="prompt">press any key to drop in</div>
+    <div class="prompt"><span class="key">press any key</span><span class="tap">tap</span> to drop in</div>
+    <div id="home-hint"></div>
     <button class="log-btn corner" id="btn-log-title">Mountain Log <kbd>P</kbd></button>
   </div>
 
@@ -267,9 +380,9 @@
     <div id="crash-unlocked"></div>
     <div class="sect rv" id="crash-almost-h">Almost there</div>
     <div id="crash-almost"></div>
-    <div class="prompt rv" id="crash-prompt">press Space / R to ride again</div>
+    <div class="prompt rv" id="crash-prompt"><span class="key">press Space / R</span><span class="tap">tap</span> to ride again</div>
     <button class="log-btn corner rv" id="btn-log-crash">Mountain Log <kbd>P</kbd></button>
-    <div class="skip-hint" id="crash-skip">Space / click to skip</div>
+    <div class="skip-hint" id="crash-skip"><span class="key">Space / click</span><span class="tap">tap</span> to skip</div>
   </div>
 
   <div class="overlay hidden" id="overlay-log">

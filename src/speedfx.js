@@ -1,5 +1,6 @@
 // speedfx.js: screen-space speed lines + vignette on a 2D overlay canvas.
 // Intensity ramps from START to FULL fraction of the tuck top speed.
+import { view } from './view.js';
 import { TUNING } from './config.js';
 
 const START = 0.6, FULL = 1.0;
@@ -12,10 +13,12 @@ const VIGNETTE_MAX = 0.55;
 export class SpeedFx {
   constructor() {
     this.canvas = document.createElement('canvas');
+    this.canvas.className = 'fx';
     Object.assign(this.canvas.style, {
       position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none',
     });
     this.vignette = document.createElement('div');
+    this.vignette.className = 'fx';
     Object.assign(this.vignette.style, {
       position: 'fixed', inset: '0', pointerEvents: 'none', opacity: '0',
       background: 'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 45%, rgba(18,22,52,.85) 100%)',
@@ -34,8 +37,8 @@ export class SpeedFx {
   }
 
   resize() {
-    this.w = innerWidth; this.h = innerHeight;
-    this.canvas.width = Math.ceil(innerWidth * 0.5); this.canvas.height = Math.ceil(innerHeight * 0.5); // half-res: 4x less fill
+    this.w = view.w; this.h = view.h;
+    this.canvas.width = Math.ceil(view.w * 0.5); this.canvas.height = Math.ceil(view.h * 0.5); // half-res: 4x less fill
     this.ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
     this.diag = Math.hypot(this.w, this.h) * 0.5;
   }

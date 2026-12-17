@@ -30,8 +30,6 @@ export const ACHIEVEMENTS = [
   { id: 'cork',     name: 'Corkscrew',           desc: 'Flip and spin in the same trick',   tier: 'silver', icon: '✺', stat: 'life.flipSpins', goal: 1 },
   { id: 'combo3',   name: 'Chain Reaction',      desc: 'Chain a ×3 trick combo',            tier: 'silver', icon: '⛓', stat: 'best.combo', goal: 3 },
   { id: 'combo5',   name: 'Unbroken',            desc: 'Chain a ×5 trick combo',            tier: 'gold',   icon: '⛓', stat: 'best.combo', goal: 5 },
-  { id: 'grab1',    name: 'Hands On',            desc: 'Land a grab',                       tier: 'bronze', icon: '✋', stat: 'life.grabs', goal: 1 },
-  { id: 'grabflip', name: 'Grab Bag',            desc: 'Grab and flip in the same trick',   tier: 'gold',   icon: '✋', stat: 'life.grabFlips', goal: 1 },
   { id: 'air2',     name: 'Hang Time',           desc: 'Stay airborne for 2 seconds',       tier: 'silver', icon: '☁', stat: 'best.longestAir', goal: 2, fmt: 's' },
   // speed
   { id: 'speed90',  name: 'Wind Burn',           desc: 'Hit 90 km/h',                       tier: 'bronze', icon: '➹', stat: 'best.topSpeed', goal: 90, fmt: 'kmh' },
@@ -60,7 +58,7 @@ export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 
 const BEST_KEYS = ['distance', 'score', 'topSpeed', 'boostSpeed', 'longestAir', 'combo', 'orbsRun', 'nearRun',
   'streak', 'zonesRun', 'zoneTypesRun', 'maxFlips', 'maxHalves', 'trickPoints'];
-const LIFE_KEYS = ['runs', 'distance', 'tricks', 'orbs', 'flips', 'grabs', 'grabFlips', 'flipSpins', 'nearMisses',
+const LIFE_KEYS = ['runs', 'distance', 'tricks', 'orbs', 'flips', 'flipSpins', 'nearMisses',
   'crashes', 'stalls', 'treeHugs', 'quickCrashes', 'petRock', 'zones', 'time',
   ...Object.keys(ZONES).map((k) => 'zone_' + k)];
 
@@ -229,11 +227,9 @@ export class Achievements {
   onTrick(e, points, combo = 1) {
     const r = this.run, L = this.data.life;
     if (r.done) return;
-    const flips = e.flips || 0, halves = e.halves || 0, grab = /grab/i.test(e.text || '');
+    const flips = e.flips || 0, halves = e.halves || 0;
     r.tricks++; L.tricks++;
     L.flips += flips;
-    if (grab) L.grabs++;
-    if (grab && flips) L.grabFlips++;
     if (flips && halves) L.flipSpins++;
     r.combo = Math.max(r.combo, combo);
     this.bump('combo', combo);

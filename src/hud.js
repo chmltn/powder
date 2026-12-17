@@ -383,8 +383,8 @@ export class Hud {
   // tiny synthesized blips for the reveal: 'tick' (p 0..1 raises pitch), 'stamp', 'chime' (n = index), 'thud'
   blip(kind, p = 0) {
     try {
-      if (!this.audio) this.audio = new (window.AudioContext || window.webkitAudioContext)();
-      const ac = this.audio;
+      // share the game's context once it is running: iOS only unlocks a context from a tap
+      const ac = this.sharedAudio?.() || (this.audio ??= new (window.AudioContext || window.webkitAudioContext)());
       if (ac.state === 'suspended') ac.resume();
       const t0 = ac.currentTime;
       const tone = (freq, at, len, vol, type = 'sine') => {

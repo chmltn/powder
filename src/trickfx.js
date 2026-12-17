@@ -2,6 +2,7 @@
 // A thin rectangular glow frame hugs the screen edges in ONE colour per trick, picked from a
 // scale (yellow -> amber -> orange -> pink -> magenta -> purple) by how good the trick was.
 // Plus a combo counter, a very small FOV nudge and a tiny hitstop on the best tricks.
+import { view } from './view.js';
 import { TUNING } from './config.js';
 
 const COMBO_WINDOW = 3.2;   // seconds between landings to keep a combo going
@@ -17,6 +18,7 @@ export function trickHue(q) {
 export class TrickFx {
   constructor() {
     this.canvas = document.createElement('canvas');
+    this.canvas.className = 'fx';
     Object.assign(this.canvas.style, {
       position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none',
     });
@@ -29,8 +31,8 @@ export class TrickFx {
   }
 
   resize() {
-    this.w = innerWidth; this.h = innerHeight;
-    this.canvas.width = Math.ceil(innerWidth * 0.5); this.canvas.height = Math.ceil(innerHeight * 0.5); // half-res: 4x less fill
+    this.w = view.w; this.h = view.h;
+    this.canvas.width = Math.ceil(view.w * 0.5); this.canvas.height = Math.ceil(view.h * 0.5); // half-res: 4x less fill
     this.ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
   }
 

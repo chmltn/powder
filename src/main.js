@@ -6,6 +6,8 @@ import { CrashMarks } from './marks.js';
 import { GameAudio } from './audio.js';
 import { initDebug } from './debug.js';
 import { AUTOPILOT, autopilot } from './autopilot.js';
+import { TOUCH, view } from './view.js';
+import { TouchControls, AutoResolution, fullscreenTip } from './touch.js';
 import { Terrain, centerX, resetTerrainCache } from './terrain.js';
 import { zoneAt, ZONES } from './config.js';
 import { World } from './world.js';
@@ -28,13 +30,14 @@ const pickSeed = () => (urlSeed !== null && urlSeed !== '' ? Number(urlSeed) | 0
 const palette = BIOMES[sectionAt(0).biome].palette;
 
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // perf: 2x retina was ~78% more pixels
-renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(view.ratio); // perf: 2x retina was ~78% more pixels
+renderer.setSize(view.w, view.h);
+const autoRes = TOUCH ? new AutoResolution(renderer) : null; // phones start sharp and adapt
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap; // perf: soft PCF is several times the taps
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(TUNING.camFov, innerWidth / innerHeight, 0.1, 2400);
+const camera = new THREE.PerspectiveCamera(TUNING.camFov, view.w / view.h, 0.1, 2400);
 const env = createEnvironment(scene, palette);
 const backdrop = new Backdrop(scene, palette);
 new Tuner({ scene, env }); // ` opens the look-dev panel
@@ -44,6 +47,7 @@ const player = new Player(scene, palette);
 const rig = new CameraRig(camera);
 const hud = new Hud();
 const input = new Input();
+const touch = new TouchControls(input);
 const snow = new SnowFx(scene);
 const focus = new THREE.Vector3();
 // ragdoll pieces thump into the snow
@@ -73,6 +77,23 @@ window.game = game;
 const zoneCard = new ZoneCard();
 const marks = new CrashMarks(scene);
 const audio = new GameAudio();
+hud.sharedAudio = () => audio.ctx;
+if (TOUCH) {
+  // tap the title to drop in; once the end-of-run stats are all shown, tap to ride again
+  hud.el.title.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    input.anyKey = true;
+    if (/Android/.test(navigator.userAgent)) { // iPhones have no page fullscreen: that's what Add to Home Screen is for
+      document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
+        .then(() => screen.orientation.lock?.('landscape')).catch(() => {});
+    }
+  });
+  fullscreenTip();
+  let canRestart = false; // judged when the finger lands, so the tap that finishes the stats doesn't also restart
+  hud.el.crash.addEventListener('pointerdown', () => { canRestart = game.state === 'crashed' && hud.revealDone && player.s.crashTime > 0.6; });
+  hud.el.crash.addEventListener('click', (e) => { if (canRestart && !e.target.closest('button')) input.press('restart'); canRestart = false; });
+  document.addEventListener('visibilitychange', () => audio.pause(document.hidden || touch.paused));
+}
 initDebug(() => restart('riding'));
 
 // fade the page in (instead of popping) once a couple of frames are drawn and the fonts have loaded
@@ -201,6 +222,9 @@ const STEP = 1 / 120;
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
+  if (touch.paused !== audio.paused && !document.hidden && TOUCH) audio.pause(touch.paused);
+  if (touch.paused && game.shown) { last = now; return; } // held upright: wait for the phone to turn
+  if (game.state === 'riding') autoRes?.frame(now - last);
   const rawDt = Math.min(0.05, (now - last) / 1000);
   const dt = rawDt * trickfx.timeScale(rawDt); // brief slow-mo after big tricks
   last = now;
@@ -221,8 +245,10 @@ function frame(now) {
   } else {
     const controls = {
       left: input.isDown('left'), right: input.isDown('right'),
-      tuck: input.isDown('tuck'), brake: input.isDown('brake'), grab: input.isDown('grab'),
+      tuck: input.isDown('tuck'), brake: input.isDown('brake'),
       jump: input.isDown('jump') && !game.jumpLock,
+      // the stick carves in proportion on snow; spins are all or nothing
+      steer: player.s.grounded ? input.steer : Math.abs(input.steer) > 0.35 ? Math.sign(input.steer) : 0,
     };
     if (AUTOPILOT) {
       autopilot(player.s, controls, world);
@@ -274,15 +300,16 @@ function frame(now) {
     stalling: game.state === 'riding' && s.grounded && s.speed < TUNING.stallSpeed * 1.6,
     tucking: game.state === 'riding' && s.tucking && !s.crashed, riding: game.state === 'riding' && !s.crashed,
   });
+  touch.update(game.state === 'riding');
   input.endFrame();
   renderer.render(scene, camera);
   if (!game.shown && ++game.frames > 2) revealPage();
 }
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+  camera.aspect = view.w / view.h;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(view.w, view.h);
 });
 
 restart(AUTOPILOT ? 'riding' : 'title');

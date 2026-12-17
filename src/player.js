@@ -22,7 +22,6 @@ export function newPlayerState(x, z) {
     stallTimer: 0,      // seconds spent grounded below TUNING.stallSpeed
     crashed: false, crashKind: '', crashTime: 0,
     dhds: 0, latSlope: 0,
-    grabbing: false, grabName: '', grabTime: 0, // board grab (held key in the air)
   };
 }
 
@@ -117,7 +116,7 @@ function riderMaterials(p) {
 export class Player {
   constructor(scene, pal) {
     this.s = newPlayerState(0, 0);
-    this.v = { pitch: 0, roll: 0, lean: 0, crouch: 0, fall: 0, skid: 0, grab: 0, drag: 0 };
+    this.v = { pitch: 0, roll: 0, lean: 0, crouch: 0, fall: 0, skid: 0, drag: 0 };
     this.pose = { fx: -0.9, fy: 0, fz: 0.25, fe: 0.45, bx: 0.9, by: 0, bz: 0.25, be: 0.45, tz: 0, ty: 0 };
     this.anim = { popT: 9, landT: 9, landK: 0, celebT: 9 };
     this.dragAcc = 0;
@@ -128,7 +127,7 @@ export class Player {
   reset(x, z) {
     this.restoreRagdoll();
     Object.assign(this.s, newPlayerState(x, z));
-    Object.assign(this.v, { pitch: 0, roll: 0, lean: 0, crouch: 0, fall: 0, skid: 0, grab: 0, drag: 0 });
+    Object.assign(this.v, { pitch: 0, roll: 0, lean: 0, crouch: 0, fall: 0, skid: 0, drag: 0 });
     Object.assign(this.anim, { popT: 9, landT: 9, landK: 0, celebT: 9 });
   }
 
@@ -278,7 +277,7 @@ export class Player {
     const s = this.s, T = TUNING;
     if (s.crashed) return this.stepCrashed(dt);
 
-    const steer = (input.left ? 1 : 0) - (input.right ? 1 : 0); // +heading turns toward +x (screen left)
+    const steer = input.steer || (input.left ? 1 : 0) - (input.right ? 1 : 0); // +heading turns toward +x (screen left)
     const g = gradientAt(s.x, s.z);
     const sinH = Math.sin(s.heading), cosH = Math.cos(s.heading);
     s.dhds = g.x * sinH + g.z * cosH;      // slope along travel (negative = downhill)
@@ -396,12 +395,6 @@ export class Player {
     if (!steer) { const r = halfTurnResidual(s.spin); if (Math.abs(r) < 0.5) s.spin -= r * Math.min(1, 3 * dt); }
     s.yawRate = damp(s.yawRate, 0, 4, dt);
     s.speed = Math.max(0, s.speed - T.drag * 0.5 * s.speed * s.speed * dt);
-    // grab: hold the grab key; which grab is latched from the other keys when you first reach
-    s.grabbing = !!input.grab && s.airTime > 0.05;
-    if (s.grabbing) {
-      if (!s.grabName) s.grabName = input.tuck ? 'Nose' : input.brake ? 'Tail' : steer ? 'Mute' : 'Indy';
-      s.grabTime += dt;
-    }
     s.tucking = false;
     s.braking = false;
   }
@@ -413,7 +406,6 @@ export class Player {
     s.grounded = false; s.jumped = true; s.airTime = 0;
     s.charging = false; s.charge = 0; s.flipArmed = true;
     s.flip = s.spin = s.flipVel = s.spinVel = 0;
-    s.grabbing = false; s.grabName = ''; s.grabTime = 0;
     this.anim.popT = 0;
     ev.push({ type: 'jump', power: k });
   }
@@ -422,7 +414,6 @@ export class Player {
     const s = this.s, T = TUNING;
     s.grounded = false; s.airTime = 0;
     s.flip = s.spin = s.flipVel = s.spinVel = 0;
-    s.grabbing = false; s.grabName = ''; s.grabTime = 0;
     if (s.charging && s.charge > 0.08) { // holding a charge off a lip/crest = pop
       const k = s.charge / T.chargeTime;
       s.vy += (T.jumpMin + (T.jumpMax - T.jumpMin) * k) * T.lipPop;
@@ -453,8 +444,6 @@ export class Player {
     if (!forgive && flipRes > T.flipTolerance) return this.crash(ev, 'Landed on your head');
     if (!forgive && spinRes > T.spinTolerance) return this.crash(ev, 'Caught an edge');
     s.stance = wrapPi(s.stance + spinTurns * Math.PI); // odd 180s = ride switch
-    const grabName = s.grabName, grabTime = s.grabTime, lateGrab = s.grabbing;
-    s.grabbing = false; s.grabName = ''; s.grabTime = 0;
     this.anim.landT = 0;
     this.anim.landK = clamp(air / 1.1, 0.2, 1);
     ev.push({ type: 'land', air });
@@ -462,32 +451,22 @@ export class Player {
 
     const parts = [];
     let pts = 0;
-    // a grab counts once held long enough; still holding it on touchdown = "Late" (half points)
-    const grabbed = grabName && grabTime >= T.grabMinTime;
-    if (grabbed) {
-      parts.push(`${lateGrab ? 'Late ' : ''}${grabName} Grab`);
-      pts += Math.round((T.grabPoints + grabTime * T.grabPointsPerSec) * (lateGrab ? 0.5 : 1));
-    }
     if (flips) { parts.push(flips > 1 ? `Backflip ×${flips}` : 'Backflip'); pts += flips * T.flipPoints; }
     if (halves) { parts.push(`${halves * 180} Spin`); pts += halves * T.spin180Points; }
     if (flips && halves) pts = Math.round(pts * 1.5);
-    if (grabbed && (flips || halves)) pts = Math.round(pts * 1.25); // grabbed rotations are style
     // plain air (off a drop, ledge or kicker) is a trick too: a clean landing pays out speed
-    const pureAir = !flips && !halves && !grabbed && air >= T.airTrickTime;
+    const pureAir = !flips && !halves && air >= T.airTrickTime;
     if (air > T.bigAirTime) { parts.push(pureAir && air > 2.2 ? 'Huge Drop' : 'Big Air'); pts += Math.round(air * (pureAir ? 90 : 50)); }
     else if (pureAir) { parts.push('Air'); pts += Math.round(air * 80); }
     if (flips || halves) {
       s.speed += T.landBoost * Math.min(3, 1 + 0.5 * (flips + halves * 0.5));
       if (T.trickRaisesTopSpeed) s.boostTime = T.trickTopSpeedSecs;
-    } else if (grabbed && !lateGrab) {
-      s.speed += T.landBoost * T.grabBoost;
-      if (T.trickRaisesTopSpeed) s.boostTime = T.trickTopSpeedSecs * 0.6;
     } else if (pureAir) { // grows with hang time: ~0.4x a flip's boost for a hop, ~1.1x for a huge drop
       s.speed += T.landBoost * clamp(0.35 + (air - T.airTrickTime) * 0.55, 0.35, 1.1);
       if (T.trickRaisesTopSpeed) s.boostTime = Math.max(s.boostTime, T.trickTopSpeedSecs * clamp(air / 2, 0.3, 0.8));
     }
-    if (flips + halves * 0.5 >= 2 || (flips && halves) || (grabbed && flips)) this.anim.celebT = 0; // big one: celebrate
-    if (pts > 0) ev.push({ type: 'trick', text: parts.join(' + '), points: pts, flips, halves, air, grab: grabbed ? grabName : '', grabTime });
+    if (flips + halves * 0.5 >= 2 || (flips && halves)) this.anim.celebT = 0; // big one: celebrate
+    if (pts > 0) ev.push({ type: 'trick', text: parts.join(' + '), points: pts, flips, halves, air });
   }
 
   // kind: 'fall' (tumble) or 'stall' (coast to a stop, no fall)
@@ -727,14 +706,13 @@ export class Player {
     const squash = A.landK * Math.max(0, 1 - A.landT / 0.32);               // landing squash and recover
     const celeb = ground && A.celebT < 1.3 ? Math.min(1, A.celebT * 8) * Math.min(1, (1.3 - A.celebT) * 3) : 0;
     const cruise = ground && !s.charging && !s.tucking && !s.braking ? 1 - carve : 0;
-    v.grab = damp(v.grab, air && s.grabbing ? 1 : 0, 14, dt);
     v.drag = damp(v.drag, ground && carve > 0.6 && s.speed > 10 ? (carve - 0.6) / 0.4 : 0, 8, dt);
 
     // crouch (0 = standing tall, ~1 = deep): charging > tucking > air > idle bounce
     let crouchT;
     if (s.charging) crouchT = 0.45 + 0.95 * (s.charge / T.chargeTime);       // anticipation: sinks low as the charge builds
     else if (s.tucking) crouchT = 1.1;                                       // low, compact speed tuck
-    else if (air) crouchT = pop ? -0.05 : 0.3 + flipK * 0.65 + v.grab * 0.5;  // knees up in flips/grabs
+    else if (air) crouchT = pop ? -0.05 : 0.3 + flipK * 0.65;  // knees up in flips
     else if (s.crashed && s.crashKind === 'stall') crouchT = 0.4;
     else crouchT = 0.12 + Math.sin(t * 2.4) * 0.05 * cruise + carve * 0.25;
     const deep = ground && (s.charging || s.tucking);                         // tuck/charge may bend further
@@ -768,13 +746,6 @@ export class Player {
       const sp = {}; for (const k in w0) sp[k] = w0[k] + (w1[k] - w0[k]) * wrap;
       mix({ ...sp, tz: -0.15, ty: s.spinVel * 0.05 }, spinK);
       mix({ fx: -0.2, fz: 0.95, fe: 0.7, bx: 0.2, bz: 0.95, be: 0.7, tz: -0.55, ty: 0 }, flipK); // hug the knees
-      const G = {
-        Indy: { fx: -1.6, fz: -0.2, fe: 0.2, bx: -0.15, bz: 1.15, be: 0.3, tz: -0.35, ty: 0 },  // back hand, toe edge
-        Mute: { fx: 0.2, fz: 1.15, fe: 0.3, bx: 1.55, bz: -0.3, be: 0.2, tz: -0.35, ty: 0 },    // front hand, toe edge
-        Nose: { fx: -0.85, fz: 0.75, fe: 0.1, bx: 2.3, bz: 0.3, be: 0.4, tz: -0.45, ty: 0.15 }, // front hand to the nose
-        Tail: { fx: -2.3, fz: 0.3, fe: 0.4, bx: 0.85, bz: 0.75, be: 0.1, tz: -0.45, ty: -0.15 }, // back hand to the tail
-      }[s.grabName || 'Indy'];
-      mix(G, v.grab);
     }
     if (ground) {
       tg.tz += Math.sin(t * 1.3) * 0.03 * cruise;                                       // idle sway

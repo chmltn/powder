@@ -54,10 +54,6 @@ export const TUNING = {
   forgiveAir: 0.55,      // landings after less air than this never crash (surprise hops mid-turn)
   airTrickTime: 0.7,     // plain air at least this long counts as a trick (points + speed)
   orbPoints: 20,
-  grabMinTime: 0.2,           // seconds a grab must be held to count
-  grabPoints: 120,            // base points for a grab
-  grabPointsPerSec: 180,      // extra points per second held
-  grabBoost: 0.6,             // fraction of landBoost for a grab with no rotation
 
   // collisions
   riderRadius: 0.4,

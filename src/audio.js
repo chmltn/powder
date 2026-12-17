@@ -35,6 +35,7 @@ export class GameAudio {
       position: 'fixed', right: '14px', bottom: '30px', zIndex: 30, fontSize: '12px', letterSpacing: '0.08em',
       opacity: '0.6', cursor: 'pointer', userSelect: 'none', color: '#fff', textShadow: '0 1px 4px rgba(20,25,60,0.6)',
     });
+    el.id = 'mute-btn';
     el.title = 'M: mute / unmute';
     el.addEventListener('click', (e) => { e.stopPropagation(); this.start(); this.toggleMute(); });
     document.body.appendChild(el);
@@ -45,9 +46,17 @@ export class GameAudio {
       if (e.code === 'KeyM' && !e.repeat) this.toggleMute();
     });
     addEventListener('pointerdown', () => this.start());
+    for (const n of ['pointerup', 'touchend']) addEventListener(n, () => this.start()); // a finger only unlocks audio when it lifts
   }
 
-  showMute() { this.el.textContent = `${this.muted ? '🔇' : '🔊'} M`; }
+  showMute() { this.el.innerHTML = `${this.muted ? '🔇' : '🔊'}<span class="key"> M</span>`; }
+
+  // phone turned to portrait or app in the background: hold the sound
+  pause(on) {
+    if (on === this.paused) return;
+    this.paused = on;
+    if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume();
+  }
 
   toggleMute() {
     this.muted = !this.muted;
@@ -58,7 +67,7 @@ export class GameAudio {
 
   // ---------- graph ----------
   start() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && !this.paused) this.ctx.resume(); return; } // iOS also has 'interrupted'
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) return;
     const ctx = this.ctx = new AC();

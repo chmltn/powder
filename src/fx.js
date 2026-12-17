@@ -1,6 +1,7 @@
 // fx.js: powder snow. SnowFx = pooled spray/sparkle particles (one Points, ring buffer,
 // soft round sprites with per-particle size + fade). AmbientSnow = light falling flakes
 // around the camera, animated and wrapped entirely in the vertex shader (no CPU cost).
+import { view } from './view.js';
 import * as THREE from 'three';
 
 const FLAKE_MULT = 2.2;          // flakes spawned per requested particle
@@ -12,7 +13,7 @@ const AMBIENT_COUNT = 4500;   // steady light snowfall
 const AMBIENT_BOX = new THREE.Vector3(70, 34, 70);
 const WIND = [1.1, 0.4];       // m/s drift (x, z)
 
-const pixelScale = () => innerHeight * Math.min(devicePixelRatio, 1.5) * 0.5;
+const pixelScale = () => view.h * view.ratio * 0.5;
 const PUFF_MAX = 110;            // puffs live in their own ring: caps big transparent overdraw
 const MAX_POINT_PX = 170.0;
 

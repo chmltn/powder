@@ -1,5 +1,6 @@
 // scene.js: atmosphere: gradient sky dome, exponential fog, warm sun + hemisphere light.
 import * as THREE from 'three';
+import { TOUCH } from './view.js';
 
 const SKY_VERT = /* glsl */ `
 varying vec3 vDir;
@@ -39,7 +40,8 @@ export function createEnvironment(scene, pal) {
   const sunDir = new THREE.Vector3(...pal.sunDir).normalize();
   const sun = new THREE.DirectionalLight(pal.sun, pal.sunIntensity);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const sm = TOUCH ? 1024 : 2048; // phones: a quarter of the shadow texels
+  sun.shadow.mapSize.set(sm, sm);
   const sc = sun.shadow.camera;
   sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 340;
   sc.updateProjectionMatrix();

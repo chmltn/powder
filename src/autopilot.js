@@ -7,7 +7,7 @@ export const AUTOPILOT = typeof location !== 'undefined' && new URLSearchParams(
 
 let plan = null;
 export function autopilot(ps, c, world) {
-  c.brake = c.grab = false;
+  c.brake = false;
   if (ps.grounded) {
     plan = null;
     const look = 9 + ps.speed * 0.2;
